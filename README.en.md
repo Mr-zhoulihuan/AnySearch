@@ -1,6 +1,6 @@
 # AnySearch
 
-English version. 中文默认文档�?[README.md](./README.md).
+English version. 中文默认文档见 [README.md](./README.md).
 
 `AnySearch` is a desktop local file search prototype built with `Go + Wails + Vue 3 + TypeScript`. The project targets `Windows` and `Linux`, aiming to provide a fast desktop-style search experience while keeping the indexing engine, query layer, storage layer, and UI clearly separated for long-term evolution.
 
@@ -126,26 +126,26 @@ AnySearch/
 ├─ main.go
 ├─ wails.json
 ├─ frontend/
-�? ├─ src/
-�? �? ├─ components/
-�? �? ├─ services/
-�? �? ├─ views/
-�? �? ├─ App.vue
-�? �? └─ main.ts
-�? └─ wailsjs/
+│  ├─ src/
+│  │  ├─ components/
+│  │  ├─ services/
+│  │  ├─ views/
+│  │  ├─ App.vue
+│  │  └─ main.ts
+│  └─ wailsjs/
 ├─ internal/
-�? ├─ app/
-�? └─ core/
-�?    ├─ indexer/
-�?    ├─ model/
-�?    ├─ platform/
-�?    ├─ query/
-�?    ├─ store/
-�?    └─ watcher/
+│  ├─ app/
+│  └─ core/
+│     ├─ indexer/
+│     ├─ model/
+│     ├─ platform/
+│     ├─ query/
+│     ├─ store/
+│     └─ watcher/
 └─ doc/
    ├─ img/
    ├─ UI设计.md
-   └─ 技术方�?md
+   └─ 技术方案.md
 ```
 
 ## Local Development
@@ -197,7 +197,7 @@ wails build
 
 ## Related Docs
 
-- Technical design: [doc/技术方�?md](./doc/技术方�?md)
+- Technical design: [doc/技术方案.md](./doc/技术方案.md)
 - UI design: [doc/UI设计.md](./doc/UI设计.md)
 - Chinese README: [README.md](./README.md)
 
