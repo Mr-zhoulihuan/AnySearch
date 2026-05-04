@@ -137,6 +137,27 @@ func (j *NativeJournal) Query(root string) (JournalState, error) {
 	}, nil
 }
 
+/*
+Enumerate 通过 FSCTL_ENUM_USN_DATA 枚举指定 NTFS 卷上的所有 MFT 记录，实现快速全量文件扫描。
+
+实现原理：
+1. 打开卷设备（\\.\C: 等），获取内核级卷句柄
+2. 调用 FSCTL_QUERY_USN_JOURNAL 查询当前 Journal 状态（获取 NextUSN）
+3. 构造 MFT_ENUM_DATA 结构体，设置 StartFileReferenceNumber=0（从头开始）、HighUsn=NextUSN（到最新）
+4. 循环调用 DeviceIoControl(FSCTL_ENUM_USN_DATA) 分批读取 MFT 记录：
+  - 每次调用返回一批 USN_RECORD 变长记录 + 下一个文件引用号（StartFileReferenceNumber）
+  - 将 StartFileReferenceNumber 写回输入结构体，继续读取下一批
+  - 直到返回 ERROR_HANDLE_EOF（所有记录读取完毕）
+
+5. 解析每一条 USN_RECORD 的原始字节，提取 FRN、ParentFRN、USN、文件名、属性等字段
+
+为什么快：
+- 直接读取 NTFS 的 MFT（主文件表）的 USN 条目，绕过文件系统驱动逐层遍历
+- 一次 DeviceIoControl 调用可返回数百甚至上千条记录
+- 内核态批量拷贝到用户态，上下文切换次数极少
+
+权限要求：需以管理员权限运行，因为需要 GENERIC_READ|GENERIC_WRITE 打开卷设备
+*/
 func (j *NativeJournal) Enumerate(root string, progress func(EnumerateProgress)) ([]Record, error) {
 	handle, err := openVolume(root)
 	if err != nil {

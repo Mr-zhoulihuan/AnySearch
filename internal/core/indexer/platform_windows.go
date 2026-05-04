@@ -17,6 +17,21 @@ import (
 	"AnySearch/internal/core/watcher"
 )
 
+/*
+- 优先使用 USN/MFT — 利用 NTFS 底层机制实现秒级索引
+- 自动降级 — 不支持 USN 的路径回退到传统扫描
+- 保存游标 — 为后续增量同步做准备
+- 分根处理 — 每个根目录独立索引，互不影响
+
+# USN vs Scanner 对比
+
+| 特性       | USN/MFT 模式               | Scanner 模式              |
+|-----------|---------------------------|---------------------------|
+| 速度       | 极快（秒级扫描数十万文件）   | 慢（逐文件遍历）            |
+| 依赖       | NTFS 卷 + 管理员权限        | 任何文件系统                |
+| 原理       | 直接读取 MFT 表             | filepath.Walk 遍历         |
+| 增量同步   | 通过 Journal 游标高效实现   | 需全量对比                  |
+*/
 func buildWithPlatform(ctx context.Context, roots []string, store store.Store, scanner *ScannerIndexer, progress ProgressFunc) (model.IndexStats, error) {
 	if err := store.ResetIndexData(); err != nil {
 		return model.IndexStats{}, err
@@ -339,6 +354,30 @@ func (i *USNIndexer) CollectRoot(ctx context.Context, root string, excludes []st
 	}, nil
 }
 
+/*
+SyncRoot 通过 USN Journal 实现增量同步，避免每次启动都全量重建索引。
+
+实现原理：
+1. 从数据库中加载上次保存的 Journal 游标（JournalID + NextUSN）
+2. 查询当前 USN Journal 状态，检查 JournalID 是否变化：
+  - 如果 JournalID 变了（卷被重新格式化或 Journal 被删除），返回 fallback=true 触发全量重建
+
+3. 从数据库加载该根目录已有条目，构建 FRN → 路径 的目录映射表
+4. 调用 journal.Read(root, cursor.NextUSN) 读取自上次游标以来的所有变更记录
+5. 逐条处理 USN 记录：
+  - 通过 ParentFRN 在目录映射表中查找父路径，构建完整路径
+  - 目录删除/重命名事件 → fallback=true（目录树结构变化复杂，全量重建更可靠）
+  - 删除事件（FileDelete / RenameOldName）→ 加入删除列表
+  - 创建/更新事件（FileCreate / RenameNewName / 数据变更）→ 加入新增列表
+
+6. 批量写入 store（DeleteEntries + UpsertEntries）
+7. 更新并保存 Journal 游标，下次从新位置继续读取
+
+返回值含义：
+- bool1: 是否有变更（用于判断是否需要刷新搜索索引）
+- bool2: 是否需要全量重建（fallback），当 JournalID 不匹配、目录结构变化等时返回 true
+- error: 操作错误
+*/
 func (i *USNIndexer) SyncRoot(ctx context.Context, root string, dataStore store.Store, excludes []string) (bool, bool, error) {
 	root = normalizeVolumeRoot(root)
 

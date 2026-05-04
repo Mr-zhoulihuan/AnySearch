@@ -16,11 +16,11 @@ import (
 )
 
 func buildWithPlatform(ctx context.Context, roots []string, store store.Store, scanner *ScannerIndexer, progress ProgressFunc) (model.IndexStats, error) {
-	return rebuildRootsIncrementally(ctx, roots, store, scanner, progress, "开始全盘扫�?)
+	return rebuildRootsIncrementally(ctx, roots, store, scanner, progress, "开始全盘扫描索引")
 }
 
 func syncWithPlatform(ctx context.Context, roots []string, store store.Store, scanner *ScannerIndexer, progress ProgressFunc) (model.IndexStats, error) {
-	stats, err := rebuildRootsIncrementally(ctx, roots, store, scanner, progress, "开始增量同�?)
+	stats, err := rebuildRootsIncrementally(ctx, roots, store, scanner, progress, "开始增量同步索引")
 	if err != nil {
 		return model.IndexStats{}, err
 	}
