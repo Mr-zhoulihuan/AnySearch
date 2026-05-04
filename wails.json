@@ -1,0 +1,13 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "AnySearch",
+  "outputfilename": "AnySearch",
+  "frontend:install": "npm install",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "author": {
+    "name": "Mr-zhoulihuan",
+    "email": "41962782+Mr-zhoulihuan@users.noreply.github.com"
+  }
+}
